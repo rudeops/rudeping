@@ -61,7 +61,7 @@ On purpose.
 
 ## Requirements
 
-- **Go 1.27.3** or newer, to build.
+- **Go 1.27.4** or newer, to build.
 - A 24-bit color terminal.
 
 rudeping is developed and tested on Linux. It also builds for macOS and

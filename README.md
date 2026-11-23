@@ -63,7 +63,7 @@ Exprès.
 
 ## Prérequis
 
-- **Go 1.27.3** ou plus récent, pour compiler.
+- **Go 1.27.4** ou plus récent, pour compiler.
 - Un terminal en couleurs 24 bits.
 
 rudeping est développé et testé sous Linux. Il compile aussi pour macOS et
