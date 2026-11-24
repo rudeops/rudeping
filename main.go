@@ -25,7 +25,7 @@ import (
 	"github.com/rudeops/rudeping/internal/ui"
 )
 
-const version = "0.1.0"
+const version = "0.1.1"
 
 type config struct {
 	target      string
@@ -76,20 +76,41 @@ func main() {
 	var rec *report.Recorder
 	if c.json != "" {
 		rec = &report.Recorder{Version: version, Target: c.target, Options: c.reportOptions(), Started: time.Now()}
+		if err := rec.Open(c.json); err != nil {
+			fatal(fmt.Errorf(i18n.T.WriteReport, err))
+		}
 		opts.OnResult = rec.Add
 	}
-	final, err := tea.NewProgram(ui.New(opts), tea.WithAltScreen()).Run()
-	if err != nil {
+	p := tea.NewProgram(ui.New(opts), tea.WithAltScreen(), tea.WithoutSignalHandler())
+	stop := make(chan os.Signal, 1)
+	notify(stop)
+	go func() {
+		<-stop
+		p.Quit()
+	}()
+	final, err := p.Run()
+	if err != nil && !errors.Is(err, tea.ErrProgramKilled) {
 		fatal(err)
 	}
 	fmt.Print(ui.Summary(final))
 	if rec != nil {
-		if err := rec.Write(c.json, st, time.Now()); err != nil {
+		if err := rec.Write(st, time.Now()); err != nil {
 			fatal(fmt.Errorf(i18n.T.WriteReport, err))
 		}
 		fmt.Printf(i18n.T.Written, c.json)
 	}
+	if err != nil {
+		fatal(err)
+	}
 	os.Exit(exitCode(st))
+}
+
+func notify(c chan<- os.Signal) {
+	for _, s := range []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP} {
+		if !signal.Ignored(s) {
+			signal.Notify(c, s)
+		}
+	}
 }
 
 func parse(args []string) (config, error) {
@@ -227,7 +248,7 @@ func stream(c config, run func(int) probe.Result, st *stats.Stats) int {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetEscapeHTML(false)
 	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	notify(stop)
 loop:
 	for seq := 1; c.count == 0 || seq <= c.count; seq++ {
 		begin := time.Now()

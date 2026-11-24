@@ -1,10 +1,16 @@
 package report
 
 import (
+	"bufio"
+	"bytes"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
 	"math"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -221,15 +227,41 @@ type Recorder struct {
 	Target  string
 	Options Options
 	Started time.Time
-	probes  []Probe
+	path    string
+	spool   *os.File
+	enc     *json.Encoder
+	count   int
+	first   time.Time
+	err     error
 }
 
-func (r *Recorder) Add(res probe.Result) { r.probes = append(r.probes, FromResult(res, false)) }
+func (r *Recorder) Open(path string) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".rudeping-*")
+	if pe := (*fs.PathError)(nil); errors.As(err, &pe) {
+		return &fs.PathError{Op: "open", Path: path, Err: pe.Err}
+	}
+	if err != nil {
+		return err
+	}
+	os.Remove(f.Name())
+	r.path, r.spool, r.enc = path, f, json.NewEncoder(f)
+	return nil
+}
 
-func (r *Recorder) Report(st *stats.Stats, ended time.Time) Report {
+func (r *Recorder) Add(res probe.Result) {
+	if r.count == 0 {
+		r.first = res.At
+	}
+	r.count++
+	if r.err == nil {
+		r.err = r.enc.Encode(FromResult(res, false))
+	}
+}
+
+func (r *Recorder) head(st *stats.Stats, ended time.Time) Report {
 	started := r.Started
-	if len(r.probes) > 0 && r.probes[0].At.Before(started) {
-		started = r.probes[0].At
+	if r.count > 0 && r.first.Before(started) {
+		started = r.first
 	}
 	out := Report{
 		Rudeping: r.Version,
@@ -237,10 +269,7 @@ func (r *Recorder) Report(st *stats.Stats, ended time.Time) Report {
 		Options:  r.Options,
 		Summary:  SummaryOf(r.Target, st, started, ended),
 		Events:   []Event{},
-		Probes:   r.probes,
-	}
-	if out.Probes == nil {
-		out.Probes = []Probe{}
+		Probes:   []Probe{},
 	}
 	for _, e := range st.Events {
 		out.Events = append(out.Events, eventOf(e))
@@ -251,10 +280,64 @@ func (r *Recorder) Report(st *stats.Stats, ended time.Time) Report {
 	return out
 }
 
-func (r *Recorder) Write(path string, st *stats.Stats, ended time.Time) error {
-	data, err := json.MarshalIndent(r.Report(st, ended), "", "  ")
+const probesKey = "\n  \"probes\": ["
+
+func (r *Recorder) Write(st *stats.Stats, ended time.Time) error {
+	defer func() {
+		r.spool.Close()
+		os.Remove(r.spool.Name())
+	}()
+	if r.err != nil {
+		return r.err
+	}
+	if _, err := r.spool.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(r.path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(data, '\n'), 0o644)
+	w := bufio.NewWriter(f)
+	err = r.write(w, st, ended)
+	if err == nil {
+		err = w.Flush()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
+func (r *Recorder) write(w *bufio.Writer, st *stats.Stats, ended time.Time) error {
+	data, err := json.MarshalIndent(r.head(st, ended), "", "  ")
+	if err != nil {
+		return err
+	}
+	before, after, _ := bytes.Cut(data, []byte(probesKey+"]"))
+	w.Write(before)
+	w.WriteString(probesKey)
+	dec := json.NewDecoder(r.spool)
+	var buf bytes.Buffer
+	for i := 0; dec.More(); i++ {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return err
+		}
+		if i > 0 {
+			w.WriteString(",")
+		}
+		buf.Reset()
+		if err := json.Indent(&buf, raw, "    ", "  "); err != nil {
+			return err
+		}
+		w.WriteString("\n    ")
+		w.Write(buf.Bytes())
+	}
+	if r.count > 0 {
+		w.WriteString("\n  ")
+	}
+	w.WriteString("]")
+	w.Write(after)
+	_, err = w.WriteString("\n")
+	return err
 }

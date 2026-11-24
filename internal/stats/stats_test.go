@@ -3,6 +3,7 @@ package stats
 import (
 	"context"
 	"errors"
+	"math/rand/v2"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -36,6 +37,18 @@ func TestSummary(t *testing.T) {
 	}
 	if a, _ := s.Availability(); a < 83.3 || a > 83.4 {
 		t.Errorf("disponibilité %.2f", a)
+	}
+}
+
+func TestSummaryIgnoresArrivalOrder(t *testing.T) {
+	s := New()
+	for i, ms := range rand.Perm(100) {
+		s.Add(ok(i+1, ms+1, "203.0.113.42:443", nil))
+	}
+	sum, _ := s.Summary()
+	ms := time.Millisecond
+	if sum.Min != ms || sum.Max != 100*ms || sum.P95 != 95*ms || sum.Avg != 50500*time.Microsecond {
+		t.Errorf("résumé %+v", sum)
 	}
 }
 

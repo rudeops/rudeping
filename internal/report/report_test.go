@@ -1,6 +1,7 @@
 package report
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -48,20 +49,46 @@ func TestFromResult(t *testing.T) {
 	}
 }
 
+func indented(t *testing.T, r Report) []byte {
+	data, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(data, '\n')
+}
+
 func TestWrite(t *testing.T) {
 	st := stats.New()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rapport.json")
 	rec := &Recorder{Version: "0.1.0", Target: "https://www.example.com/", Started: t0, Options: Options{Interval: "1s", Headers: []string{"Authorization"}}}
-	for _, r := range []probe.Result{answer(1), {Seq: 2, At: t0.Add(2 * time.Second), Err: context.DeadlineExceeded, Total: 10 * time.Second}, answer(3)} {
+	if err := rec.Open(path); err != nil {
+		t.Fatal(err)
+	}
+	redirected := answer(3)
+	redirected.URL = "https://www.example.com/?a=1&b=<2>"
+	results := []probe.Result{answer(1), {Seq: 2, At: t0.Add(2 * time.Second), Err: context.DeadlineExceeded, Total: 10 * time.Second}, redirected}
+	for _, r := range results {
 		st.Add(r)
 		rec.Add(r)
 	}
-	path := filepath.Join(t.TempDir(), "rapport.json")
-	if err := rec.Write(path, st, t0.Add(time.Minute)); err != nil {
+	ended := t0.Add(time.Minute)
+	if err := rec.Write(st, ended); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
+	}
+	want := rec.head(st, ended)
+	for _, r := range results {
+		want.Probes = append(want.Probes, FromResult(r, false))
+	}
+	if !bytes.Equal(data, indented(t, want)) {
+		t.Errorf("rapport différent de MarshalIndent :\n%s", data)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 1 {
+		t.Errorf("fichiers dans le dossier : %v", entries)
 	}
 	if strings.Contains(string(data), "secret") {
 		t.Error("le rapport contient la valeur du cookie")
@@ -79,5 +106,31 @@ func TestWrite(t *testing.T) {
 	}
 	if len(got.Events) != 2 || got.Events[0].Kind != "changed" || got.Events[0].Error != "timeout" || got.Events[1].Kind != "recovered" {
 		t.Errorf("événements : %+v", got.Events)
+	}
+}
+
+func TestWriteWithoutProbes(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rapport.json")
+	rec := &Recorder{Version: "0.1.0", Target: "https://www.example.com/", Started: t0}
+	if err := rec.Open(path); err != nil {
+		t.Fatal(err)
+	}
+	st := stats.New()
+	if err := rec.Write(st, t0); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(data, indented(t, rec.head(st, t0))) {
+		t.Errorf("rapport vide :\n%s", data)
+	}
+}
+
+func TestOpenFailsEarly(t *testing.T) {
+	rec := &Recorder{}
+	if err := rec.Open(filepath.Join(t.TempDir(), "absent", "rapport.json")); err == nil {
+		t.Error("erreur attendue pour un dossier inexistant")
 	}
 }

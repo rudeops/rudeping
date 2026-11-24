@@ -25,6 +25,7 @@ type Stats struct {
 	Changed map[string]bool
 
 	totals    []time.Duration
+	sum       time.Duration
 	jitterSum time.Duration
 	last      probe.Result
 	answered  bool
@@ -105,7 +106,9 @@ func (s *Stats) Add(r probe.Result) {
 	}
 	first := !s.answered
 	s.last, s.answered = r, true
-	s.totals = append(s.totals, r.Total)
+	i, _ := slices.BinarySearch(s.totals, r.Total)
+	s.totals = slices.Insert(s.totals, i, r.Total)
+	s.sum += r.Total
 	if a := r.Addr.Addr(); a.IsValid() && !slices.Contains(s.addrs, a) {
 		s.addrs = append(s.addrs, a)
 		if !first {
@@ -178,17 +181,12 @@ func (s *Stats) Summary() (Summary, bool) {
 	if n == 0 {
 		return Summary{}, false
 	}
-	sorted := slices.Sorted(slices.Values(s.totals))
-	var sum time.Duration
-	for _, d := range sorted {
-		sum += d
-	}
 	out := Summary{
 		Count: n,
-		Min:   sorted[0],
-		Max:   sorted[n-1],
-		Avg:   sum / time.Duration(n),
-		P95:   sorted[min(n-1, (n*95+99)/100-1)],
+		Min:   s.totals[0],
+		Max:   s.totals[n-1],
+		Avg:   s.sum / time.Duration(n),
+		P95:   s.totals[min(n-1, (n*95+99)/100-1)],
 	}
 	if n > 1 {
 		out.Jitter = s.jitterSum / time.Duration(n-1)
