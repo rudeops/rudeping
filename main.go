@@ -25,7 +25,7 @@ import (
 	"github.com/rudeops/rudeping/internal/ui"
 )
 
-const version = "0.1.1"
+const version = "0.1.2"
 
 type config struct {
 	target      string
