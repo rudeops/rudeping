@@ -47,6 +47,8 @@ Touches : espace pour mettre en pause, q pour quitter.
 	PoweredBy: "propulsé par ",
 
 	Latency:      "TEMPS DE RÉPONSE",
+	Down:         "EN PANNE",
+	DownSince:    "depuis %s · %s",
 	Avg:          "moy",
 	P95:          "p95",
 	Min:          "min",
@@ -70,7 +72,13 @@ Touches : espace pour mettre en pause, q pour quitter.
 	NewPoP:    "nouveau PoP %s · %s",
 	NewCert:   "nouveau certificat · expire le %s",
 
-	Response: "RÉPONSE",
+	Response:   "RÉPONSE",
+	KeyStatus:  "statut",
+	KeyTarget:  "cible",
+	KeySize:    "taille",
+	KeyServer:  "serveur",
+	KeyCDN:     "CDN",
+	KeyAddress: "adresse",
 	Errors: [13]string{
 		"erreur",
 		"délai dépassé",
@@ -94,15 +102,21 @@ Touches : espace pour mettre en pause, q pour quitter.
 
 	TLS:        "TLS",
 	NoTLS:      "aucun : connexion en clair",
+	KeyVersion: "version",
+	KeyCipher:  "chiffrement",
+	KeyCert:    "certificat",
+	KeyExpiry:  "expiration",
+	In:         "dans %s",
 	ExpiresIn:  "expire dans %s",
 	ExpiredFor: "expiré depuis %s",
 	Unverified: "non vérifié : %s",
 	DateLayout: "02/01/2006",
 	TimeLayout: "15:04:05",
 
-	Headers: "EN-TÊTES",
-	Changed: "changé depuis la sonde précédente",
-	More:    Plural{"+ %d autre", "+ %d autres"},
+	Headers:      "EN-TÊTES",
+	Changed:      "changé depuis la sonde précédente",
+	ChangedShort: "changé",
+	More:         Plural{"+ %d autre", "+ %d autres"},
 
 	StatsHead: "--- %s · statistiques rudeping ---",
 	Sent:      Plural{"%d sonde envoyée", "%d sondes envoyées"},

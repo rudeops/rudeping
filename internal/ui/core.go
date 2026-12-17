@@ -2,7 +2,6 @@ package ui
 
 import (
 	"cmp"
-	"crypto/tls"
 	"errors"
 	"fmt"
 	"math"
@@ -89,36 +88,33 @@ func (c *core) inFlight() (seq int, elapsed time.Duration, shown bool) {
 }
 
 type latencyInfo struct {
-	value   string
-	failed  bool
-	slow    bool
-	details [2][]string
+	value  string
+	failed bool
+	slow   bool
 }
 
 func (c *core) latency() latencyInfo {
-	t := i18n.T
 	info := latencyInfo{value: "-"}
-	sum, ok := c.stats.Summary()
-	if last, found := c.stats.Last(); found {
-		if last.Err != nil {
-			info.failed = true
-		} else {
-			info.value = strconv.Itoa(int(math.Round(millis(last.Total))))
-			info.slow = ok && sum.Count >= minSlowSample && last.Total > sum.P95
-		}
-	}
-	if !ok {
-		info.details[0] = []string{t.Waiting}
-		if c.stats.Sent > 0 {
-			info.details[0] = []string{t.NoAnswer}
-		}
+	last, found := c.stats.Last()
+	if !found {
 		return info
 	}
-	info.details = [2][]string{
-		{t.Avg + " " + formatMs(sum.Avg), t.P95 + " " + formatMs(sum.P95)},
-		{t.Min + " " + formatMs(sum.Min), t.Max + " " + formatMs(sum.Max), t.Jitter + " " + formatMs(sum.Jitter)},
+	info.failed = last.Failed()
+	if last.Err == nil {
+		sum, ok := c.stats.Summary()
+		info.value = strconv.Itoa(int(math.Round(millis(last.Total))))
+		info.slow = ok && sum.Count >= minSlowSample && last.Total > sum.P95
 	}
 	return info
+}
+
+func (c *core) outage() (n int, d time.Duration, last probe.Result) {
+	n, since := c.stats.Outage()
+	if n == 0 {
+		return 0, 0, probe.Result{}
+	}
+	last, _ = c.stats.Last()
+	return n, c.now.Sub(since), last
 }
 
 type availInfo struct {
@@ -202,25 +198,10 @@ func sizeText(r probe.Result) string {
 	return size
 }
 
-func tlsSummary(info *probe.TLSInfo) (version, rest string) {
-	var parts []string
-	if info.Curve != 0 {
-		parts = append(parts, info.Curve.String())
-	}
-	if info.Cipher != 0 {
-		parts = append(parts, strings.TrimPrefix(tls.CipherSuiteName(info.Cipher), "TLS_"))
-	}
-	return tls.VersionName(info.Version), strings.Join(parts, " · ")
-}
-
 func millis(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }
 
 func decimal(v float64, prec int) string {
 	return strings.Replace(strconv.FormatFloat(v, 'f', prec, 64), ".", i18n.T.Decimal, 1)
-}
-
-func describe(r probe.Result) string {
-	return strings.Join(slices.DeleteFunc([]string{r.ShortProto(), sizeText(r)}, func(s string) bool { return s == "" }), " · ")
 }
 
 func formatMs(d time.Duration) string {

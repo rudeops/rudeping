@@ -47,6 +47,8 @@ Keys: space to pause, q to quit.
 	PoweredBy: "powered by ",
 
 	Latency:      "RESPONSE TIME",
+	Down:         "DOWN",
+	DownSince:    "for %s · %s",
 	Avg:          "avg",
 	P95:          "p95",
 	Min:          "min",
@@ -70,7 +72,13 @@ Keys: space to pause, q to quit.
 	NewPoP:    "new PoP %s · %s",
 	NewCert:   "new certificate · expires %s",
 
-	Response: "RESPONSE",
+	Response:   "RESPONSE",
+	KeyStatus:  "status",
+	KeyTarget:  "target",
+	KeySize:    "size",
+	KeyServer:  "server",
+	KeyCDN:     "CDN",
+	KeyAddress: "address",
 	Errors: [13]string{
 		"error",
 		"timed out",
@@ -94,15 +102,21 @@ Keys: space to pause, q to quit.
 
 	TLS:        "TLS",
 	NoTLS:      "none: plain-text connection",
+	KeyVersion: "version",
+	KeyCipher:  "cipher",
+	KeyCert:    "certificate",
+	KeyExpiry:  "expiry",
+	In:         "in %s",
 	ExpiresIn:  "expires in %s",
 	ExpiredFor: "expired %s ago",
 	Unverified: "not verified: %s",
 	DateLayout: "2006-01-02",
 	TimeLayout: "15:04:05",
 
-	Headers: "HEADERS",
-	Changed: "changed since the previous probe",
-	More:    Plural{"+ %d more", "+ %d more"},
+	Headers:      "HEADERS",
+	Changed:      "changed since the previous probe",
+	ChangedShort: "changed",
+	More:         Plural{"+ %d more", "+ %d more"},
 
 	StatsHead: "--- %s rudeping statistics ---",
 	Sent:      Plural{"%d probe sent", "%d probes sent"},

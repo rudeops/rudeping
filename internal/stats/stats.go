@@ -176,6 +176,8 @@ func (s *Stats) Last() (probe.Result, bool) {
 
 func (s *Stats) LastAnswered() (probe.Result, bool) { return s.last, s.answered }
 
+func (s *Stats) Outage() (int, time.Time) { return s.streak, s.streakAt }
+
 func (s *Stats) Summary() (Summary, bool) {
 	n := len(s.totals)
 	if n == 0 {

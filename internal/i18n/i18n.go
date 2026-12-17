@@ -34,6 +34,8 @@ type Texts struct {
 	PoweredBy string
 
 	Latency      string
+	Down         string
+	DownSince    string
 	Avg          string
 	P95          string
 	Min          string
@@ -58,6 +60,12 @@ type Texts struct {
 	NewCert   string
 
 	Response    string
+	KeyStatus   string
+	KeyTarget   string
+	KeySize     string
+	KeyServer   string
+	KeyCDN      string
+	KeyAddress  string
 	Errors      [13]string
 	ErrorsShort [13]string
 	FollowHint  string
@@ -67,15 +75,21 @@ type Texts struct {
 
 	TLS        string
 	NoTLS      string
+	KeyVersion string
+	KeyCipher  string
+	KeyCert    string
+	KeyExpiry  string
+	In         string
 	ExpiresIn  string
 	ExpiredFor string
 	Unverified string
 	DateLayout string
 	TimeLayout string
 
-	Headers string
-	Changed string
-	More    Plural
+	Headers      string
+	Changed      string
+	ChangedShort string
+	More         Plural
 
 	StatsHead string
 	Sent      Plural

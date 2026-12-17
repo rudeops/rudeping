@@ -26,16 +26,19 @@ live. Enough to stop blaming the network out of habit.
 
 - **Response time**: the last probe in big digits, then the average, p95,
   minimum, maximum and jitter. The digits turn orange when a probe is slower
-  than 95 % of the others, and red when it fails.
+  than 95 % of the others, and red when it fails. During an outage, the
+  statistics make way for the error, how long it has lasted and the number of
+  failures.
 - **Availability**: the share of successful probes and the breakdown of
   responses (`200 ×148 · 503 ×1 · timeout ×1`). A network error or a 5xx
   response counts as a failure. A 404 is a response, not an outage: the
   server is there, the address is wrong.
-- **Steps** of the last probe: redirects, DNS, TCP, TLS, server wait and
-  transfer. If the bar is mostly blue, it's the network. If it's mostly
-  yellow, it's the server. End of discussion.
-- **History**: one bar per probe, broken down the same way. Failures stand
-  out in red.
+- **Steps** of the last probe, as a waterfall: redirects, DNS, TCP, TLS,
+  server wait and transfer. Each step starts where the previous one ends. If
+  blue dominates, it's the network. If yellow dominates, it's the server. End
+  of discussion.
+- **History**: one bar per probe, blue for the network, yellow for the
+  server. Failures stand out in red.
 - **Events**: what changed while you were looking elsewhere. A switch from
   200 to 503, an outage and its duration once it's over, a new IP address, a
   new CDN point of presence, a new certificate.

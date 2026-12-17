@@ -27,16 +27,18 @@ en direct. De quoi arrêter d'accuser le réseau par réflexe.
 - **Temps de réponse** : la dernière sonde en gros chiffres, puis la moyenne,
   le p95, le minimum, le maximum et la gigue. Les chiffres passent à l'orange
   quand une sonde est plus lente que 95 % des autres, et au rouge quand elle
-  échoue.
+  échoue. Pendant une panne, les statistiques laissent la place à l'erreur, à
+  sa durée et au nombre d'échecs.
 - **Disponibilité** : la part des sondes réussies et la répartition des
   réponses (`200 ×148 · 503 ×1 · délai ×1`). Une erreur réseau ou une
   réponse 5xx compte comme un échec. Une 404 est une réponse, pas une panne :
   le serveur est bien là, c'est l'adresse qui est fausse.
-- **Étapes** de la dernière sonde : redirections, DNS, TCP, TLS, attente du
-  serveur et transfert. Si la barre est surtout bleue, c'est le réseau. Si
-  elle est surtout jaune, c'est le serveur. Fin du débat.
-- **Historique** : une barre par sonde, découpée de la même façon. Les échecs
-  ressortent en rouge.
+- **Étapes** de la dernière sonde, en cascade : redirections, DNS, TCP, TLS,
+  attente du serveur et transfert. Chaque étape démarre où la précédente
+  s'arrête. Si le bleu domine, c'est le réseau. Si le jaune domine, c'est le
+  serveur. Fin du débat.
+- **Historique** : une barre par sonde, bleue pour le réseau, jaune pour le
+  serveur. Les échecs ressortent en rouge.
 - **Événements** : ce qui a changé pendant que vous regardiez ailleurs. Un
   passage de 200 à 503, une panne et sa durée une fois rétablie, une nouvelle
   adresse IP, un nouveau point de présence du CDN, un nouveau certificat.

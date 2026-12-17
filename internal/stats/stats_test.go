@@ -129,6 +129,29 @@ func TestEvents(t *testing.T) {
 	}
 }
 
+func TestOutage(t *testing.T) {
+	s := New()
+	add := func(r probe.Result) {
+		r.At = at(r.Seq)
+		s.Add(r)
+	}
+	add(ok(1, 100, "203.0.113.42:443", nil))
+	if n, _ := s.Outage(); n != 0 {
+		t.Errorf("panne après une réussite : %d échecs", n)
+	}
+	add(probe.Result{Seq: 2, Err: context.DeadlineExceeded})
+	add(probe.Result{Seq: 3, Status: 503})
+	if n, since := s.Outage(); n != 2 || !since.Equal(at(2)) {
+		t.Errorf("panne : %d échecs depuis %s, attendu 2 depuis %s", n, since, at(2))
+	}
+	r := ok(4, 100, "203.0.113.42:443", nil)
+	r.Status = 404
+	add(r)
+	if n, _ := s.Outage(); n != 0 {
+		t.Errorf("une 404 prolonge la panne : %d échecs", n)
+	}
+}
+
 func TestTally(t *testing.T) {
 	s := New()
 	for i := range 5 {

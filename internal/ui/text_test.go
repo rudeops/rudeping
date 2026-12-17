@@ -68,11 +68,46 @@ func TestTextViewKeepsEssentials(t *testing.T) {
 func TestTextViewShowsChangedHeaders(t *testing.T) {
 	inLang(t, "fr")
 	c := demoCore()
-	view := model{core: c, width: 124, height: 60}.View()
-	for _, want := range []string{"EN-TÊTES", "x-served-by", "cache-cdg20741-CDG", yellowStyle.Render(c.stats.Recent[len(c.stats.Recent)-1].Header.Get("Age"))} {
+	view := model{core: c, width: 90, height: 70}.View()
+	for _, want := range []string{"EN-TÊTES · 17", "x-served-by", "cache-cdg20741-CDG", yellowStyle.Render(c.stats.Recent[len(c.stats.Recent)-1].Header.Get("Age"))} {
 		if !strings.Contains(view, want) {
 			t.Errorf("%q absent", want)
 		}
+	}
+}
+
+func TestTextViewWideColumns(t *testing.T) {
+	inLang(t, "fr")
+	view := model{core: demoCore(), width: 124, height: 40}.View()
+	for _, want := range []string{"TEMPS DE RÉPONSE", "DISPONIBILITÉ", "ÉTAPES · DERNIÈRE SONDE", "HISTORIQUE · 70 SONDES", "RÉPONSE", "TLS", "ÉVÉNEMENTS", "EN-TÊTES · 17", "propulsé par"} {
+		if !strings.Contains(view, want) {
+			t.Errorf("%q absent", want)
+		}
+	}
+	for _, l := range strings.Split(view, "\n") {
+		if r := []rune(l); strings.Contains(l, "ÉTAPES · DERNIÈRE SONDE") && strings.TrimSpace(string(r[min(len(r), 80):])) == "" {
+			t.Errorf("rien à droite des étapes : %q", l)
+		}
+	}
+}
+
+func TestTextViewShowsOutage(t *testing.T) {
+	inLang(t, "fr")
+	c := demoCore()
+	for i := range 3 {
+		c.stats.Add(probe.Result{Seq: 151 + i, At: testNow.Add(time.Duration(i-3) * time.Second), Err: context.DeadlineExceeded, Total: time.Second})
+	}
+	for _, size := range [][2]int{{124, 40}, {80, 24}, {52, 16}} {
+		view := model{core: c, width: size[0], height: size[1]}.View()
+		for _, want := range []string{"EN PANNE", "délai dépassé", "depuis 3 s · 3 échecs"} {
+			if !strings.Contains(view, want) {
+				t.Errorf("%dx%d : %q absent", size[0], size[1], want)
+			}
+		}
+	}
+	c.stats.Add(probe.Result{Seq: 154, At: testNow, Status: 200, Total: 100 * time.Millisecond})
+	if view := (model{core: c, width: 124, height: 40}).View(); strings.Contains(view, "EN PANNE") {
+		t.Error("« EN PANNE » encore affiché après le rétablissement")
 	}
 }
 
